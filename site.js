@@ -6,12 +6,14 @@ d.addEventListener('keydown',e=>{const m=d.getElementById('menu');if(e.key==='Es
 d.addEventListener('submit',async e=>{const form=e.target.closest('form[data-send]');if(!form)return;e.preventDefault();
  const btn=form.querySelector('button.btn'),status=form.querySelector('[role=status]');if(btn.disabled)return;
  const data=new URLSearchParams();['name','phone','email','consent'].forEach(n=>{const i=form.elements[n];data.set(n,i.type==='checkbox'?(i.checked?'on':''):i.value);});
- data.set('website',form.elements.ky_hp.checked?'1':'');data.set('form',form.dataset.send);data.set('details',[...form.querySelectorAll('[data-label]')].filter(i=>i.value).map(i=>i.dataset.label+': '+i.value).join('\n'));
+ const box=form.querySelector('.cf-turnstile'),token=form.elements['cf-turnstile-response']?.value||'';
+ if(box&&!token){status.textContent='Please complete the captcha, then send again.';return;}
+ data.set('captcha',token);data.set('website',form.elements.ky_hp.checked?'1':'');data.set('form',form.dataset.send);data.set('details',[...form.querySelectorAll('[data-label]')].filter(i=>i.value).map(i=>i.dataset.label+': '+i.value).join('\n'));
  btn.disabled=true;status.textContent='Sending…';
  try{const r=await(await fetch(form.dataset.url,{method:'POST',body:data})).json();if(!r.ok)throw new Error(r.error);
   form.reset();status.textContent=r.ref?'Enquiry sent. Reference: '+r.ref+'. Check your email, including spam.':'Your enquiry was not sent. Please reload the page and try again.';}
  catch(x){status.textContent=x.message&&x.name==='Error'?x.message:'Could not confirm that it was sent. Please check your email before trying again.';}
- btn.disabled=false;});
+ btn.disabled=false;if(box)window.turnstile?.reset(box);});
 d.addEventListener('submit',e=>{const form=e.target.closest('form[data-draft]');if(!form)return;e.preventDefault();
  const lines=['KumbhYatra enquiry: '+form.dataset.draft];form.querySelectorAll('[data-label]').forEach(i=>{if(i.value)lines.push(i.dataset.label+': '+i.value);});lines.push('(Enquiry only, not a booking)');
  const text=lines.join('\n'),box=form.querySelector('.summary'),row=box.querySelector('.row'),status=box.querySelector('[role=status]');
@@ -73,4 +75,5 @@ d.addEventListener('pointerout',e=>{const c=e.target.closest('[data-tilt]');if(c
 function motion(){io?.disconnect();if(calm.matches||!('IntersectionObserver'in window)){root.classList.remove('motion');return;}
   io=new IntersectionObserver(es=>es.forEach(x=>{if(x.isIntersecting){x.target.classList.add('in');io.unobserve(x.target);}}),{rootMargin:'0px 0px -8% 0px'});
   d.querySelectorAll('.reveal').forEach(el=>{if(el.getBoundingClientRect().top<innerHeight)el.classList.add('in');else io.observe(el);});root.classList.add('motion');}
+if(d.querySelector('.cf-turnstile')){const s=d.createElement('script');s.src='https://challenges.cloudflare.com/turnstile/v0/api.js';s.async=true;d.head.append(s);}
 window.kySite={init:()=>{init();fill();motion();pin();queue();}};window.kySite.init();})();
