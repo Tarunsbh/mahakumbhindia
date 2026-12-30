@@ -5,11 +5,11 @@ d.addEventListener('click',e=>{if(e.target.closest('nav a')){const m=d.getElemen
 d.addEventListener('keydown',e=>{const m=d.getElementById('menu');if(e.key==='Escape'&&m)m.checked=false;});
 d.addEventListener('submit',async e=>{const form=e.target.closest('form[data-send]');if(!form)return;e.preventDefault();
  const btn=form.querySelector('button.btn'),status=form.querySelector('[role=status]');if(btn.disabled)return;
- const data=new URLSearchParams();['name','phone','email','website','consent'].forEach(n=>{const i=form.elements[n];data.set(n,i.type==='checkbox'?(i.checked?'on':''):i.value);});
- data.set('form',form.dataset.send);data.set('details',[...form.querySelectorAll('[data-label]')].filter(i=>i.value).map(i=>i.dataset.label+': '+i.value).join('\n'));
+ const data=new URLSearchParams();['name','phone','email','consent'].forEach(n=>{const i=form.elements[n];data.set(n,i.type==='checkbox'?(i.checked?'on':''):i.value);});
+ data.set('website',form.elements.ky_hp.checked?'1':'');data.set('form',form.dataset.send);data.set('details',[...form.querySelectorAll('[data-label]')].filter(i=>i.value).map(i=>i.dataset.label+': '+i.value).join('\n'));
  btn.disabled=true;status.textContent='Sending…';
  try{const r=await(await fetch(form.dataset.url,{method:'POST',body:data})).json();if(!r.ok)throw new Error(r.error);
-  form.reset();status.textContent='Enquiry sent.'+(r.ref?' Reference: '+r.ref+'.':'')+' Check your email, including spam.';}
+  form.reset();status.textContent=r.ref?'Enquiry sent. Reference: '+r.ref+'. Check your email, including spam.':'Your enquiry was not sent. Please reload the page and try again.';}
  catch(x){status.textContent=x.message&&x.name==='Error'?x.message:'Could not confirm that it was sent. Please check your email before trying again.';}
  btn.disabled=false;});
 d.addEventListener('submit',e=>{const form=e.target.closest('form[data-draft]');if(!form)return;e.preventDefault();
