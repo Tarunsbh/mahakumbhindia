@@ -20,8 +20,11 @@ function analytics(){const id=d.querySelector('[data-ga]')?.dataset.ga;if(!id||w
  const p=d.createElement('p');p.textContent='May we use Google Analytics cookies to see which pages help visitors?';bar.append(p);
  [['Allow','yes'],['No thanks','no']].forEach(([t,v])=>{const b=d.createElement('button');b.type='button';b.className='btn'+(v==='no'?' outline':'');b.textContent=t;b.onclick=()=>{try{localStorage.setItem('consent',v);}catch{}bar.remove();if(v==='yes')load();};bar.append(b);});
  d.body.append(bar);}
-d.addEventListener('click',e=>{const a=e.target.closest('a[href^="https://wa.me/"],a[href^="tel:"]');if(a)track(a.href.startsWith('tel:')?'call_click':'whatsapp_click',{page:location.pathname});});
-d.addEventListener('focusin',e=>{const f=e.target.closest('form[data-send]');if(f&&!f.dataset.started){f.dataset.started='1';track('form_start',{form:f.dataset.send});}});
+/* Only the event name, page and fixed button labels are sent. Never link addresses or typed text: draft links carry the visitor's details. */
+d.addEventListener('click',e=>{const a=e.target.closest('a');if(!a)return;const h=a.getAttribute('href')||'',page=location.pathname;
+ if(h.startsWith('https://wa.me/'))track('whatsapp_click',{page});else if(h.startsWith('tel:'))track('call_click',{page});else if(h.startsWith('mailto:'))track('email_click',{page});
+ else if(a.classList.contains('btn'))track('cta_click',{page,label:a.textContent.trim().slice(0,60)});});
+d.addEventListener('focusin',e=>{const f=e.target.closest('form[data-send]');if(f&&!f.dataset.started){f.dataset.started='1';track('enquiry_start',{form:f.dataset.send});}});
 d.addEventListener('submit',async e=>{const form=e.target.closest('form[data-send]');if(!form)return;e.preventDefault();
  const btn=form.querySelector('button.btn'),status=form.querySelector('[role=status]');if(btn.disabled)return;
  const data=new URLSearchParams();['name','phone','email','consent'].forEach(n=>{const i=form.elements[n];data.set(n,i.type==='checkbox'?(i.checked?'on':''):i.value);});
@@ -45,7 +48,7 @@ d.addEventListener('submit',e=>{const form=e.target.closest('form[data-draft]');
  if(form.dataset.wa)add('Send on WhatsApp','https://wa.me/'+form.dataset.wa+'?text='+encodeURIComponent(text));
  if(form.dataset.email)add('Send by email','mailto:'+form.dataset.email+'?subject='+encodeURIComponent('Travel enquiry')+'&body='+encodeURIComponent(text));
  add('Copy summary').onclick=()=>navigator.clipboard.writeText(text).then(()=>status.textContent='Copied.',()=>status.textContent='Select the text above to copy it.');
- box.hidden=false;box.scrollIntoView({block:'nearest'});});
+ track('enquiry_draft',{form:form.dataset.draft});box.hidden=false;box.scrollIntoView({block:'nearest'});});
 /* Carry the home search into the packages banner and enquiry forms. Trip details only, no personal data. */
 function init(){const q=new URLSearchParams(location.search);const today=new Date().toLocaleDateString('en-CA');
  d.querySelectorAll('input[type=date]').forEach(i=>i.min=today);
