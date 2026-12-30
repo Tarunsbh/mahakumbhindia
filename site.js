@@ -76,25 +76,30 @@ function motion(){io?.disconnect();if(calm.matches||!('IntersectionObserver'in w
   io=new IntersectionObserver(es=>es.forEach(x=>{if(x.isIntersecting){x.target.classList.add('in');io.unobserve(x.target);}}),{rootMargin:'0px 0px -8% 0px'});
   d.querySelectorAll('.reveal').forEach(el=>{if(el.getBoundingClientRect().top<innerHeight)el.classList.add('in');else io.observe(el);});root.classList.add('motion');}
 if(d.querySelector('.cf-turnstile')){const s=d.createElement('script');s.src='https://challenges.cloudflare.com/turnstile/v0/api.js';s.async=true;d.head.append(s);}
+const SKY={clearsky:['☀️','Clear sky'],fair:['🌤️','Fair'],partlycloudy:['⛅','Partly cloudy'],cloudy:['☁️','Cloudy'],fog:['🌫️','Fog']};
+const sky=code=>{const c=(code||'').split('_')[0];if(SKY[c])return SKY[c];if(c.includes('thunder'))return['⛈️','Thunderstorms'];if(c.includes('snow')||c.includes('sleet'))return['🌨️','Sleet or snow'];if(c.includes('rain'))return['🌧️','Rain'];return['🌡️',''];};
+const codeOf=p=>(p.data.next_1_hours||p.data.next_6_hours||p.data.next_12_hours)?.summary?.symbol_code;
+const ist=t=>new Date(Date.parse(t)+198e5).toISOString();
 async function weather(){const boxes=d.querySelectorAll('[data-weather]');if(!boxes.length)return;
  let j;try{const c=JSON.parse(localStorage.getItem('wx'));if(c&&Date.now()-c.at<6e5)j=c.j;}catch{}
  try{if(!j){const r=await fetch('https://api.met.no/weatherapi/locationforecast/2.0/compact?lat=29.9457&lon=78.1642');if(!r.ok)return;j=await r.json();try{localStorage.setItem('wx',JSON.stringify({at:Date.now(),j}));}catch{}}
- const days={};for(const p of j.properties.timeseries){const k=new Date(Date.parse(p.time)+198e5).toISOString().slice(0,10),o=days[k]||(days[k]={t:[],rain:0});
-  o.t.push(p.data.instant.details.air_temperature);o.rain+=(p.data.next_1_hours||p.data.next_6_hours)?.details?.precipitation_amount||0;}
+ const series=j.properties.timeseries,days={};
+ for(const p of series){const at=ist(p.time),k=at.slice(0,10),o=days[k]||(days[k]={t:[],rain:0,code:'',gap:99});
+  o.t.push(p.data.instant.details.air_temperature);o.rain+=(p.data.next_1_hours||p.data.next_6_hours)?.details?.precipitation_amount||0;
+  const gap=Math.abs(Number(at.slice(11,13))-12);if(gap<o.gap&&codeOf(p)){o.gap=gap;o.code=codeOf(p);}}
  /* a day needs several readings, or its high and low would be wrong */
- const full=Object.entries(days).filter(([,o])=>o.t.length>=4);
- const temp=o=>Math.round(Math.max(...o.t))+'° / '+Math.round(Math.min(...o.t))+'°C',rain=o=>o.rain>=.5?'rain '+Math.round(o.rain*10)/10+' mm':'little or no rain';
- boxes.forEach(box=>{box.querySelectorAll('[data-wx]').forEach(tr=>{const o=Object.fromEntries(full)[tr.dataset.wx];if(!o)return;tr.querySelector('[data-wx-temp]').textContent=temp(o);tr.querySelector('[data-wx-note]').textContent='Forecast, '+rain(o);});
-  const list=box.querySelector('[data-wx-days]');list.textContent='';full.slice(0,5).forEach(([k,o])=>{const li=d.createElement('li');
-   [k===new Date(Date.now()+198e5).toISOString().slice(0,10)?'Rest of today':new Date(k+'T00:00:00Z').toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short',timeZone:'UTC'}),temp(o),rain(o)].forEach((v,i)=>{const s=d.createElement(i===1?'strong':'span');s.textContent=v;li.append(s);});list.append(li);});
+ const full=Object.entries(days).filter(([,o])=>o.t.length>=4),byDate=Object.fromEntries(full);
+ const temp=o=>Math.round(Math.max(...o.t))+'° / '+Math.round(Math.min(...o.t))+'°';
+ const cur=[...series].reverse().find(p=>Date.parse(p.time)<=Date.now())||series[0],x=cur.data.instant.details,[icon,words]=sky(codeOf(cur));
+ boxes.forEach(box=>{const q=s=>box.querySelector(s);
+  q('[data-wx-icon]').textContent=icon;q('[data-wx-deg]').textContent=Math.round(x.air_temperature)+'°C';q('[data-wx-sky]').textContent=words;
+  q('[data-wx-more]').textContent=[x.relative_humidity!=null&&'Humidity '+Math.round(x.relative_humidity)+'%',x.wind_speed!=null&&'Wind '+Math.round(x.wind_speed*3.6)+' km/h'].filter(Boolean).join(' · ');
+  q('[data-wx-now]').hidden=false;
+  q('[data-wx-checked]').textContent='Live estimate · '+new Date().toLocaleTimeString('en-IN',{hour:'numeric',minute:'2-digit',timeZone:'Asia/Kolkata'})+' IST';
+  const list=q('[data-wx-days]');list.textContent='';full.slice(0,5).forEach(([k,o])=>{const li=d.createElement('li');
+   [['span',k===ist(new Date().toISOString()).slice(0,10)?'Today':new Date(k+'T00:00:00Z').toLocaleDateString('en-GB',{weekday:'short',timeZone:'UTC'})],['i',sky(o.code)[0]],['strong',temp(o)],['small',o.rain>=.5?Math.round(o.rain)+' mm':'Dry']].forEach(([t,v])=>{const e=d.createElement(t);e.textContent=v;li.append(e);});li.title=sky(o.code)[1];list.append(li);});
   list.hidden=!full.length;
-  /* the reading for the current hour */
-  const series=j.properties.timeseries,cur=[...series].reverse().find(p=>Date.parse(p.time)<=Date.now())||series[0],x=cur.data.instant.details,now=box.querySelector('[data-wx-now]');
-  const sky=((cur.data.next_1_hours||cur.data.next_6_hours)?.summary?.symbol_code||'').split('_')[0];
-  const words={clearsky:'Clear sky',fair:'Fair',partlycloudy:'Partly cloudy',cloudy:'Cloudy',fog:'Fog'};
-  const label=words[sky]||(sky.includes('thunder')?'Thunderstorms':sky.includes('rain')?'Rain':sky.includes('sleet')||sky.includes('snow')?'Sleet or snow':'');
-  now.textContent='';[['span','Haridwar right now'],['strong',Math.round(x.air_temperature)+'°C'],['span',[label,x.relative_humidity!=null&&'humidity '+Math.round(x.relative_humidity)+'%',x.wind_speed!=null&&'wind '+Math.round(x.wind_speed*3.6)+' km/h'].filter(Boolean).join(' · ')],
-   ['small','Live model estimate, checked '+new Date().toLocaleTimeString('en-IN',{hour:'numeric',minute:'2-digit',timeZone:'Asia/Kolkata'})+' IST']].forEach(([t,v])=>{const e=d.createElement(t);e.textContent=v;now.append(e);});now.hidden=false;});}catch{}}
+  box.querySelectorAll('[data-wx]').forEach(li=>{const o=byDate[li.dataset.wx];if(!o)return;li.querySelector('[data-wx-temp]').textContent=temp(o);li.querySelector('[data-wx-note]').textContent=sky(o.code)[0]+' Forecast';});});}catch{}}
 /* keep it current while the page stays open */
 setInterval(()=>{if(!d.hidden)weather();},6e5);d.addEventListener('visibilitychange',()=>{if(!d.hidden)weather();});
 window.kySite={init:()=>{weather();init();fill();motion();pin();queue();}};window.kySite.init();})();
