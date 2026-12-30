@@ -20,7 +20,8 @@ function fill(){let q;try{q=new URLSearchParams(location.search||'?'+(sessionSto
  if(!q.has('destination'))return;
  d.querySelectorAll('form[data-draft] [name]').forEach(i=>{const v=q.get(i.name)??(i.name==='date'?q.get('checkin'):i.name==='guests'?q.get('travellers'):null);if(v&&(i.tagName!=='SELECT'||[...i.options].some(o=>o.value===v)))i.value=v;});
  const b=d.querySelector('[data-trip]');if(b){b.querySelector('p').textContent='Your search: '+['destination','checkin','checkout','travellers','stay','travel'].map(k=>q.get(k)&&(k==='travellers'?q.get(k)+' travellers':q.get(k))).filter(Boolean).join(' · ');b.hidden=false;}}
-const fail=i=>i.classList.add('failed');
+const artBase=new URL('art/',document.currentScript.src).href;
+const fail=i=>{if(!i.dataset.art)return i.classList.add('failed');const n=i.dataset.art;delete i.dataset.art;i.removeAttribute('srcset');i.classList.add('art');i.alt='Illustration';i.src=artBase+n+'.jpg';};
 d.addEventListener('error',e=>{if(e.target.classList?.contains('pic'))fail(e.target);},true);
 d.querySelectorAll('img.pic').forEach(i=>{if(i.complete&&!i.naturalWidth)fail(i);});
 /* Depth and reveals. Transform and clip only; off for reduced motion; simplified on small screens. */
