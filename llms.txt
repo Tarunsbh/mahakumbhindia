@@ -1,0 +1,10 @@
+# KumbhYatra
+> Independent private travel planning from Delhi NCR for Haridwar and Rishikesh, including the Haridwar Ardh Kumbh Mela 2027 (14 January to 20 April 2027, as announced). Not a government or official Mela website. Licences to sell tours are still being completed and no online payment is taken.
+
+## Pages
+- [Haridwar Kumbh 2027 dates and travel guide](https://mahakumbhindia.com/guide/haridwar-kumbh-2027)
+- [Haridwar](https://mahakumbhindia.com/destinations/haridwar)
+- [Rishikesh](https://mahakumbhindia.com/destinations/rishikesh)
+- [Packages](https://mahakumbhindia.com/packages)
+- [Stays](https://mahakumbhindia.com/accommodation)
+- [Contact](https://mahakumbhindia.com/contact): WhatsApp +91 95550 09712
