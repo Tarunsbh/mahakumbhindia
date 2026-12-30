@@ -20,4 +20,7 @@ function fill(){let q;try{q=new URLSearchParams(location.search||'?'+(sessionSto
  if(!q.has('destination'))return;
  d.querySelectorAll('form[data-draft] [name]').forEach(i=>{const v=q.get(i.name)??(i.name==='date'?q.get('checkin'):i.name==='guests'?q.get('travellers'):null);if(v&&(i.tagName!=='SELECT'||[...i.options].some(o=>o.value===v)))i.value=v;});
  const b=d.querySelector('[data-trip]');if(b){b.querySelector('p').textContent='Your search: '+['destination','checkin','checkout','travellers','stay','travel'].map(k=>q.get(k)&&(k==='travellers'?q.get(k)+' travellers':q.get(k))).filter(Boolean).join(' · ');b.hidden=false;}}
+const fail=i=>i.classList.add('failed');
+d.addEventListener('error',e=>{if(e.target.classList?.contains('pic'))fail(e.target);},true);
+d.querySelectorAll('img.pic').forEach(i=>{if(i.complete&&!i.naturalWidth)fail(i);});
 window.kySite={init:()=>{init();fill();}};window.kySite.init();})();
