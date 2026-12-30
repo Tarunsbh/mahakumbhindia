@@ -76,4 +76,16 @@ function motion(){io?.disconnect();if(calm.matches||!('IntersectionObserver'in w
   io=new IntersectionObserver(es=>es.forEach(x=>{if(x.isIntersecting){x.target.classList.add('in');io.unobserve(x.target);}}),{rootMargin:'0px 0px -8% 0px'});
   d.querySelectorAll('.reveal').forEach(el=>{if(el.getBoundingClientRect().top<innerHeight)el.classList.add('in');else io.observe(el);});root.classList.add('motion');}
 if(d.querySelector('.cf-turnstile')){const s=d.createElement('script');s.src='https://challenges.cloudflare.com/turnstile/v0/api.js';s.async=true;d.head.append(s);}
-window.kySite={init:()=>{init();fill();motion();pin();queue();}};window.kySite.init();})();
+async function weather(){const boxes=d.querySelectorAll('[data-weather]');if(!boxes.length)return;
+ let j;try{const c=JSON.parse(localStorage.getItem('wx'));if(c&&Date.now()-c.at<36e5)j=c.j;}catch{}
+ try{if(!j){const r=await fetch('https://api.met.no/weatherapi/locationforecast/2.0/compact?lat=29.9457&lon=78.1642');if(!r.ok)return;j=await r.json();try{localStorage.setItem('wx',JSON.stringify({at:Date.now(),j}));}catch{}}
+ const days={};for(const p of j.properties.timeseries){const k=new Date(Date.parse(p.time)+198e5).toISOString().slice(0,10),o=days[k]||(days[k]={t:[],rain:0});
+  o.t.push(p.data.instant.details.air_temperature);o.rain+=(p.data.next_1_hours||p.data.next_6_hours)?.details?.precipitation_amount||0;}
+ /* a day needs several readings, or its high and low would be wrong */
+ const full=Object.entries(days).filter(([,o])=>o.t.length>=4);
+ const temp=o=>Math.round(Math.max(...o.t))+'° / '+Math.round(Math.min(...o.t))+'°C',rain=o=>o.rain>=.5?'rain '+Math.round(o.rain*10)/10+' mm':'little or no rain';
+ boxes.forEach(box=>{box.querySelectorAll('[data-wx]').forEach(tr=>{const o=Object.fromEntries(full)[tr.dataset.wx];if(!o)return;tr.querySelector('[data-wx-temp]').textContent=temp(o);tr.querySelector('[data-wx-note]').textContent='Forecast, '+rain(o);});
+  const list=box.querySelector('[data-wx-days]');list.textContent='';full.slice(0,5).forEach(([k,o])=>{const li=d.createElement('li');
+   [new Date(k+'T00:00:00Z').toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short',timeZone:'UTC'}),temp(o),rain(o)].forEach((v,i)=>{const s=d.createElement(i===1?'strong':'span');s.textContent=v;li.append(s);});list.append(li);});
+  list.hidden=!full.length;});}catch{}}
+window.kySite={init:()=>{weather();init();fill();motion();pin();queue();}};window.kySite.init();})();
