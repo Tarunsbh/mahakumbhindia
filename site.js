@@ -113,15 +113,9 @@ async function weather(){const boxes=d.querySelectorAll('[data-weather]');if(!bo
  /* a day needs several readings, or its high and low would be wrong */
  const full=Object.entries(days).filter(([,o])=>o.t.length>=4),byDate=Object.fromEntries(full);
  const temp=o=>Math.round(Math.max(...o.t))+'° / '+Math.round(Math.min(...o.t))+'°';
- const cur=[...series].reverse().find(p=>Date.parse(p.time)<=Date.now())||series[0],x=cur.data.instant.details,[icon,words]=sky(codeOf(cur));
+ const cur=[...series].reverse().find(p=>Date.parse(p.time)<=Date.now())||series[0],icon=sky(codeOf(cur))[0];
  boxes.forEach(box=>{const q=s=>box.querySelector(s);
-  q('[data-wx-icon]').textContent=icon;q('[data-wx-deg]').textContent=Math.round(x.air_temperature)+'°C';q('[data-wx-sky]').textContent=words;
-  q('[data-wx-more]').textContent=[x.relative_humidity!=null&&'Humidity '+Math.round(x.relative_humidity)+'%',x.wind_speed!=null&&'Wind '+Math.round(x.wind_speed*3.6)+' km/h'].filter(Boolean).join(' · ');
-  q('[data-wx-now]').hidden=false;
-  q('[data-wx-checked]').textContent='Live estimate · '+new Date().toLocaleTimeString('en-IN',{hour:'numeric',minute:'2-digit',timeZone:'Asia/Kolkata'})+' IST';
-  const list=q('[data-wx-days]');list.textContent='';full.slice(0,5).forEach(([k,o])=>{const li=d.createElement('li');
-   [['span',k===ist(new Date().toISOString()).slice(0,10)?'Today':new Date(k+'T00:00:00Z').toLocaleDateString('en-GB',{weekday:'short',timeZone:'UTC'})],['i',sky(o.code)[0]],['strong',temp(o)],['small',o.rain>=.5?Math.round(o.rain)+' mm':'Dry']].forEach(([t,v])=>{const e=d.createElement(t);e.textContent=v;li.append(e);});li.title=sky(o.code)[1];list.append(li);});
-  list.hidden=!full.length;
+  q('[data-wx-icon]').textContent=icon;q('[data-wx-deg]').textContent=Math.round(cur.data.instant.details.air_temperature)+'°C';q('[data-wx-now]').hidden=false;
   box.querySelectorAll('[data-wx]').forEach(li=>{const o=byDate[li.dataset.wx];if(!o)return;li.querySelector('[data-wx-temp]').textContent=temp(o);li.querySelector('[data-wx-note]').textContent=sky(o.code)[0]+' Forecast';});});}catch{}}
 /* keep it current while the page stays open */
 setInterval(()=>{if(!d.hidden)weather();},6e5);d.addEventListener('visibilitychange',()=>{if(!d.hidden)weather();});
