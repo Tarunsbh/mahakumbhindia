@@ -99,24 +99,4 @@ function motion(){io?.disconnect();if(calm.matches||!('IntersectionObserver'in w
   io=new IntersectionObserver(es=>es.forEach(x=>{if(x.isIntersecting){x.target.classList.add('in');io.unobserve(x.target);}}),{rootMargin:'0px 0px -8% 0px'});
   d.querySelectorAll('.reveal').forEach(el=>{if(el.getBoundingClientRect().top<innerHeight)el.classList.add('in');else io.observe(el);});root.classList.add('motion');}
 if(d.querySelector('.cf-turnstile')){const s=d.createElement('script');s.src='https://challenges.cloudflare.com/turnstile/v0/api.js';s.async=true;d.head.append(s);}
-const SKY={clearsky:['☀️','Clear sky'],fair:['🌤️','Fair'],partlycloudy:['⛅','Partly cloudy'],cloudy:['☁️','Cloudy'],fog:['🌫️','Fog']};
-const sky=code=>{const c=(code||'').split('_')[0];if(SKY[c])return SKY[c];if(c.includes('thunder'))return['⛈️','Thunderstorms'];if(c.includes('snow')||c.includes('sleet'))return['🌨️','Sleet or snow'];if(c.includes('rain'))return['🌧️','Rain'];return['🌡️',''];};
-const codeOf=p=>(p.data.next_1_hours||p.data.next_6_hours||p.data.next_12_hours)?.summary?.symbol_code;
-const ist=t=>new Date(Date.parse(t)+198e5).toISOString();
-async function weather(){const boxes=d.querySelectorAll('[data-weather]');if(!boxes.length)return;
- let j;try{const c=JSON.parse(localStorage.getItem('wx'));if(c&&Date.now()-c.at<6e5)j=c.j;}catch{}
- try{if(!j){const r=await fetch('https://api.met.no/weatherapi/locationforecast/2.0/compact?lat=29.9457&lon=78.1642');if(!r.ok)return;j=await r.json();try{localStorage.setItem('wx',JSON.stringify({at:Date.now(),j}));}catch{}}
- const series=j.properties.timeseries,days={};
- for(const p of series){const at=ist(p.time),k=at.slice(0,10),o=days[k]||(days[k]={t:[],rain:0,code:'',gap:99});
-  o.t.push(p.data.instant.details.air_temperature);o.rain+=(p.data.next_1_hours||p.data.next_6_hours)?.details?.precipitation_amount||0;
-  const gap=Math.abs(Number(at.slice(11,13))-12);if(gap<o.gap&&codeOf(p)){o.gap=gap;o.code=codeOf(p);}}
- /* a day needs several readings, or its high and low would be wrong */
- const full=Object.entries(days).filter(([,o])=>o.t.length>=4),byDate=Object.fromEntries(full);
- const temp=o=>Math.round(Math.max(...o.t))+'° / '+Math.round(Math.min(...o.t))+'°';
- const cur=[...series].reverse().find(p=>Date.parse(p.time)<=Date.now())||series[0],icon=sky(codeOf(cur))[0];
- boxes.forEach(box=>{const q=s=>box.querySelector(s);
-  q('[data-wx-icon]').textContent=icon;q('[data-wx-deg]').textContent=Math.round(cur.data.instant.details.air_temperature)+'°C';q('[data-wx-now]').hidden=false;
-  box.querySelectorAll('[data-wx]').forEach(li=>{const o=byDate[li.dataset.wx];if(!o)return;li.querySelector('[data-wx-temp]').textContent=temp(o);li.querySelector('[data-wx-note]').textContent=sky(o.code)[0]+' Forecast';});});}catch{}}
-/* keep it current while the page stays open */
-setInterval(()=>{if(!d.hidden)weather();},6e5);d.addEventListener('visibilitychange',()=>{if(!d.hidden)weather();});
-window.kySite={init:()=>{analytics();weather();init();fill();motion();pin();queue();}};window.kySite.init();})();
+window.kySite={init:()=>{analytics();init();fill();motion();pin();queue();}};window.kySite.init();})();
