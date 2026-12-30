@@ -3,16 +3,39 @@ const onScroll=()=>root.classList.toggle('scrolled',scrollY>24);addEventListener
 d.addEventListener('click',e=>{if(e.target.closest('nav a')){const m=d.getElementById('menu');if(m)m.checked=false;}
  const f=e.target.closest('[data-filter]');if(f){d.querySelectorAll('[data-filter]').forEach(b=>b.setAttribute('aria-pressed',b===f));d.querySelectorAll('.pack[data-cat]').forEach(c=>c.hidden=!!f.dataset.filter&&c.dataset.cat!==f.dataset.filter);}});
 d.addEventListener('keydown',e=>{const m=d.getElementById('menu');if(e.key==='Escape'&&m)m.checked=false;});
+/* Where the visitor came from: page addresses and campaign tags only, kept in this tab. No personal data. */
+const store=(k,v)=>{try{if(v!==undefined)sessionStorage.setItem(k,v);return sessionStorage.getItem(k)||'';}catch{return'';}};
+if(!store('landing')){const q=new URLSearchParams(location.search),tags=['utm_source','utm_medium','utm_campaign'].map(k=>q.get(k)).filter(Boolean).join(' / ');
+ let ref='';try{const h=new URL(d.referrer).host;if(h!==location.host)ref=h;}catch{}
+ store('landing',location.pathname);store('ref',ref);store('utm',tags.slice(0,120));}
+const source=()=>[['Page',location.pathname],['Landing page',store('landing')],['Came from',store('ref')||'Direct or not shared'],['Campaign',store('utm')]].filter(x=>x[1]).map(x=>x[0]+': '+x[1]);
+/* Analytics is off until a measurement ID is set and the visitor agrees. */
+const track=(n,p)=>{if(window.gtag)window.gtag('event',n,p);};
+function analytics(){const id=d.querySelector('[data-ga]')?.dataset.ga;if(!id||window.gtag||d.querySelector('.consent'))return;
+ const load=()=>{window.dataLayer=window.dataLayer||[];window.gtag=function(){window.dataLayer.push(arguments);};window.gtag('js',new Date());window.gtag('config',id);
+  const s=d.createElement('script');s.async=true;s.src='https://www.googletagmanager.com/gtag/js?id='+encodeURIComponent(id);d.head.append(s);};
+ let c='';try{c=localStorage.getItem('consent')||'';}catch{}
+ if(c==='yes')return load();if(c==='no')return;
+ const bar=d.createElement('div');bar.className='consent';bar.setAttribute('role','region');bar.setAttribute('aria-label','Analytics consent');
+ const p=d.createElement('p');p.textContent='May we use Google Analytics cookies to see which pages help visitors?';bar.append(p);
+ [['Allow','yes'],['No thanks','no']].forEach(([t,v])=>{const b=d.createElement('button');b.type='button';b.className='btn'+(v==='no'?' outline':'');b.textContent=t;b.onclick=()=>{try{localStorage.setItem('consent',v);}catch{}bar.remove();if(v==='yes')load();};bar.append(b);});
+ d.body.append(bar);}
+d.addEventListener('click',e=>{const a=e.target.closest('a[href^="https://wa.me/"],a[href^="tel:"]');if(a)track(a.href.startsWith('tel:')?'call_click':'whatsapp_click',{page:location.pathname});});
+d.addEventListener('focusin',e=>{const f=e.target.closest('form[data-send]');if(f&&!f.dataset.started){f.dataset.started='1';track('form_start',{form:f.dataset.send});}});
 d.addEventListener('submit',async e=>{const form=e.target.closest('form[data-send]');if(!form)return;e.preventDefault();
  const btn=form.querySelector('button.btn'),status=form.querySelector('[role=status]');if(btn.disabled)return;
  const data=new URLSearchParams();['name','phone','email','consent'].forEach(n=>{const i=form.elements[n];data.set(n,i.type==='checkbox'?(i.checked?'on':''):i.value);});
  const box=form.querySelector('.cf-turnstile'),token=form.elements['cf-turnstile-response']?.value||'';
  if(box&&!token){status.textContent='Please complete the captcha, then send again.';return;}
- data.set('captcha',token);data.set('website',form.elements.ky_hp.checked?'1':'');data.set('form',form.dataset.send);data.set('details',[...form.querySelectorAll('[data-label]')].filter(i=>i.value).map(i=>i.dataset.label+': '+i.value).join('\n'));
+ data.set('captcha',token);data.set('website',form.elements.ky_hp.checked?'1':'');data.set('form',form.dataset.send);
+ const lines=[...form.querySelectorAll('[data-label]')].filter(i=>i.value&&(i.type!=='checkbox'||i.checked)&&!(i.closest('.more-fields')&&/^(No preference|Not sure yet)$/.test(i.value))).map(i=>i.dataset.label+': '+i.value);
+ data.set('details',[...lines,...source()].join('\n'));
+ const wa=form.querySelector('.wa-fallback'),link=wa?.querySelector('a');if(wa)wa.hidden=true;
+ const offer=()=>{if(!link?.dataset.wa)return;link.href='https://wa.me/'+link.dataset.wa+'?text='+encodeURIComponent(['KumbhYatra enquiry: '+form.dataset.send,'Name: '+form.elements.name.value,...lines].join('\n'));wa.hidden=false;};
  btn.disabled=true;status.textContent='Sending…';
  try{const r=await(await fetch(form.dataset.url,{method:'POST',body:data})).json();if(!r.ok)throw new Error(r.error);
-  form.reset();status.textContent=r.ref?'Enquiry sent. Reference: '+r.ref+'. Check your email, including spam.':'Your enquiry was not sent. Please reload the page and try again.';}
- catch(x){status.textContent=x.message&&x.name==='Error'?x.message:'Could not confirm that it was sent. Please check your email before trying again.';}
+  if(!r.ref)offer();else{form.reset();track('generate_lead',{form:form.dataset.send});}status.textContent=r.ref?'Enquiry sent. Reference: '+r.ref+'. Check your email, including spam.':'Your enquiry was not sent. Please reload the page and try again.';}
+ catch(x){offer();track('enquiry_error',{form:form.dataset.send});status.textContent=x.message&&x.name==='Error'?x.message:'Could not confirm that it was sent. Please check your email before trying again.';}
  btn.disabled=false;if(box)window.turnstile?.reset(box);});
 d.addEventListener('submit',e=>{const form=e.target.closest('form[data-draft]');if(!form)return;e.preventDefault();
  const lines=['KumbhYatra enquiry: '+form.dataset.draft];form.querySelectorAll('[data-label]').forEach(i=>{if(i.value)lines.push(i.dataset.label+': '+i.value);});lines.push('(Enquiry only, not a booking)');
@@ -102,4 +125,4 @@ async function weather(){const boxes=d.querySelectorAll('[data-weather]');if(!bo
   box.querySelectorAll('[data-wx]').forEach(li=>{const o=byDate[li.dataset.wx];if(!o)return;li.querySelector('[data-wx-temp]').textContent=temp(o);li.querySelector('[data-wx-note]').textContent=sky(o.code)[0]+' Forecast';});});}catch{}}
 /* keep it current while the page stays open */
 setInterval(()=>{if(!d.hidden)weather();},6e5);d.addEventListener('visibilitychange',()=>{if(!d.hidden)weather();});
-window.kySite={init:()=>{weather();init();fill();motion();pin();queue();}};window.kySite.init();})();
+window.kySite={init:()=>{analytics();weather();init();fill();motion();pin();queue();}};window.kySite.init();})();
