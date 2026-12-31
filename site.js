@@ -27,6 +27,7 @@ d.addEventListener('click',e=>{const a=e.target.closest('a');if(!a)return;const 
 d.addEventListener('focusin',e=>{const f=e.target.closest('form[data-send]');if(f&&!f.dataset.started){f.dataset.started='1';track('enquiry_start',{form:f.dataset.send});}});
 d.addEventListener('submit',async e=>{const form=e.target.closest('form[data-send]');if(!form)return;e.preventDefault();
  const btn=form.querySelector('button.btn'),status=form.querySelector('[role=status]');if(btn.disabled)return;
+ const from=form.elements.arrival,to=form.elements.departure;if(from?.value&&to?.value&&to.value<from.value){status.textContent='Departure date cannot be before arrival date.';to.focus();return;}
  const data=new URLSearchParams();['name','phone','email','consent'].forEach(n=>{const i=form.elements[n];data.set(n,i.type==='checkbox'?(i.checked?'on':''):i.value);});
  const box=form.querySelector('.cf-turnstile'),token=form.elements['cf-turnstile-response']?.value||'';
  data.set('captcha',token);data.set('website',form.elements.ky_hp.checked?'1':'');data.set('form',form.dataset.send);
@@ -53,53 +54,22 @@ d.addEventListener('submit',e=>{const form=e.target.closest('form[data-draft]');
 function init(){const q=new URLSearchParams(location.search);const today=new Date().toLocaleDateString('en-CA');
  d.querySelectorAll('input[type=date]').forEach(i=>i.min=today);
  if(!q.has('destination'))return;try{sessionStorage.setItem('trip',q.toString());}catch{}}
+/* Prefill: trip details from the planner or a package link. No personal data is read or written. */
 function fill(){let q;try{q=new URLSearchParams(location.search||'?'+(sessionStorage.getItem('trip')||''));}catch{q=new URLSearchParams(location.search);}
- if(!q.has('destination'))return;
- d.querySelectorAll('form[data-draft] [name]').forEach(i=>{const v=q.get(i.name)??(i.name==='date'?q.get('checkin'):i.name==='guests'?q.get('travellers'):null);if(v&&(i.tagName!=='SELECT'||[...i.options].some(o=>o.value===v)))i.value=v;});
- const b=d.querySelector('[data-trip]');if(b){b.querySelector('p').textContent='Your search: '+['destination','checkin','checkout','travellers','stay','travel'].map(k=>q.get(k)&&(k==='travellers'?q.get(k)+' travellers':q.get(k))).filter(Boolean).join(' · ');b.hidden=false;}}
+ const alias={arrival:['arrival','checkin','date'],departure:['departure','checkout','return'],adults:['adults','travellers'],checkin:['checkin','arrival'],checkout:['checkout','departure'],date:['date','arrival'],return:['return','departure'],travellers:['travellers','adults'],guests:['guests','adults'],passengers:['passengers','adults'],mode:['mode','travel']};
+ d.querySelectorAll('form[data-send] [name],form[data-draft] [name]').forEach(i=>{const key=(alias[i.name]||[i.name]).find(k=>q.get(k));if(!key||['name','phone','email','consent','ky_hp'].includes(i.name))return;const v=q.get(key);
+  if(i.tagName!=='SELECT'){i.value=v;return;}const o=[...i.options].find(o=>o.value===v||o.dataset.slug===v);if(o)i.value=o.value;});
+ const b=d.querySelector('[data-trip]');if(!b||!q.has('destination'))return;
+ const a=q.get('arrival'),z=q.get('departure'),nights=a&&z?Math.round((new Date(z)-new Date(a))/864e5):null;
+ b.querySelector('p').textContent='Your search: '+[q.get('destination'),a,z,q.get('adults')&&q.get('adults')+' adults',Number(q.get('children'))>0&&q.get('children')+' children',q.get('stay'),q.get('travel')].filter(x=>x&&x!=='No preference').join(' · ')+'. These are starting plans, not live availability.';
+ b.querySelector('a').href='/plan/?'+q;b.hidden=false;
+ if(nights>0)d.querySelectorAll('.pack[data-nights]').forEach(c=>{if(Number(c.dataset.nights)===nights){c.style.order='-1';c.classList.add('match');}});}
 const artBase=new URL('art/',document.currentScript.src).href;
 const fail=i=>{if(!i.hasAttribute('data-fallback'))return i.classList.add('failed');i.removeAttribute('data-fallback');i.removeAttribute('srcset');i.alt='';i.src=artBase+'backdrop.svg';};
 d.addEventListener('error',e=>{if(e.target.classList?.contains('pic'))fail(e.target);},true);
 d.querySelectorAll('img.pic').forEach(i=>{if(i.complete&&!i.naturalWidth)fail(i);});
-/* Depth and reveals. Transform and clip only; off for reduced motion; simplified on small screens. */
-const calm=matchMedia('(prefers-reduced-motion: reduce)'),wide=matchMedia('(min-width: 900px) and (min-height: 600px)');
-let io,ticking=false;
-const clamp=(v,a,b)=>Math.min(b,Math.max(a,v));
-const docTop=el=>{let y=0;for(;el;el=el.offsetParent)y+=el.offsetTop;return y;};
-const RISE='.pack,.room,.panel-way,.shot,.tile,.card.cat';
-function frame(){ticking=false;const vh=innerHeight,vw=innerWidth,off=calm.matches,k=wide.matches?1:.55,y=scrollY,end=y+vh>=root.scrollHeight-4;
- /* camera push into the opening image while the headline tips away */
- d.querySelectorAll('.opening,.hero').forEach(sec=>{const img=sec.querySelector('.layer.back,.bg'),copy=sec.querySelector('.opening-copy,.wrap');if(!img)return;
-  if(off){img.style.transform=copy.style.transform=copy.style.opacity='';return;}const h=clamp(y/sec.offsetHeight,0,1);
-  img.style.transform=`translate3d(0,${(h*sec.offsetHeight*.28*k).toFixed(1)}px,0) scale(${(1.06+h*.34*k).toFixed(3)})`;
-  copy.style.transform=h?`perspective(900px) translate3d(0,${(-h*60*k).toFixed(1)}px,${(-h*220*k).toFixed(0)}px) rotateX(${(h*22*k).toFixed(2)}deg)`:'';copy.style.opacity=h?clamp(1-h*1.25,0,1).toFixed(3):'';});
- /* cards swing up out of depth as they arrive */
- d.querySelectorAll(RISE).forEach(el=>{const p=off||end?1:clamp((y+vh-docTop(el))/(vh*.35),0,1),q=Math.pow(1-p,2);
-  if(q<.002){el.style.transform='';return;}const side=el.offsetWidth<vw*.6?(el.offsetLeft+el.offsetWidth/2<el.offsetParent.offsetWidth/2?1:-1):0;
-  el.style.transform=`perspective(1100px) translate3d(0,${(q*90*k).toFixed(1)}px,${(-q*180*k).toFixed(0)}px) rotateX(${(q*16*k).toFixed(2)}deg) rotateY(${(q*6*side*k).toFixed(2)}deg)`;});
- d.querySelectorAll('[data-depth]').forEach(el=>{if(el.classList.contains('back')&&el.closest('.opening'))return;if(off){el.style.transform='';return;}const r=el.parentElement.getBoundingClientRect();if(r.bottom<0||r.top>vh)return;
-  const back=el.classList.contains('back'),t=(back?-r.top:r.top+r.height/2-vh/2)*el.dataset.depth*k;el.style.transform=`translate3d(0,${t.toFixed(1)}px,0)`+(back?' scale(1.14)':'');});
- d.querySelectorAll('[data-expand]').forEach(el=>{const r=el.getBoundingClientRect();const p=off?1:clamp((vh-r.top)/(vh*.85),0,1);el.style.setProperty('--open',p.toFixed(3));});
- d.querySelectorAll('[data-rail]').forEach(el=>{const track=el.querySelector('.rail-track'),win=el.querySelector('.rail-window');
-  if(!el.classList.contains('pinned'))track.style.transform='';else{const r=el.getBoundingClientRect();const p=clamp(-r.top/(r.height-vh),0,1);track.style.transform=`translate3d(${(-p*(track.scrollWidth-win.clientWidth)).toFixed(1)}px,0,0)`;}
-  /* destinations turn like a gallery wall around the centre */
-  el.querySelectorAll('.scene').forEach(c=>{if(off){c.style.transform='';return;}const r=c.parentElement.getBoundingClientRect(),x=r.left+c.offsetLeft-c.parentElement.offsetLeft+c.offsetWidth/2,o=clamp((x-vw/2)/vw,-1,1);
-   c.style.transform=`perspective(1200px) translateZ(${(-Math.abs(o)*220*k).toFixed(0)}px) rotateY(${(-o*42*k).toFixed(2)}deg)`;const im=c.querySelector('.pic');im.style.translate=`${(-o*50).toFixed(0)}px 0`;});});}
-const queue=()=>{if(!ticking){ticking=true;requestAnimationFrame(frame);}};
-addEventListener('scroll',queue,{passive:true});d.addEventListener('scroll',queue,{passive:true,capture:true});addEventListener('resize',()=>{pin();queue();});
-function pin(){d.querySelectorAll('[data-rail]').forEach(el=>{const on=wide.matches&&!calm.matches;el.classList.toggle('pinned',on);const t=el.querySelector('.rail-track');
-  el.style.height=on?(innerHeight+t.scrollWidth-el.querySelector('.rail-window').clientWidth)+'px':'';});}
-/* keyboard users: bring a focused destination into view inside the pinned rail */
-d.addEventListener('focusin',e=>{const a=e.target.closest('.pinned .scene');if(!a)return;const el=a.closest('[data-rail]'),t=a.parentElement,max=t.scrollWidth-t.parentElement.clientWidth;t.parentElement.scrollLeft=0;
-  scrollTo({top:el.offsetTop+Math.min(1,a.offsetLeft/max)*(el.offsetHeight-innerHeight),behavior:'auto'});});
-d.addEventListener('pointermove',e=>{if(calm.matches||e.pointerType!=='mouse')return;const c=e.target.closest('[data-tilt]');if(!c)return;const r=c.getBoundingClientRect();
-  c.style.setProperty('--rx',(((e.clientY-r.top)/r.height-.5)*-3).toFixed(2)+'deg');c.style.setProperty('--ry',(((e.clientX-r.left)/r.width-.5)*3).toFixed(2)+'deg');},{passive:true});
-d.addEventListener('pointerout',e=>{const c=e.target.closest('[data-tilt]');if(c&&!c.contains(e.relatedTarget)){c.style.removeProperty('--rx');c.style.removeProperty('--ry');}});
-function motion(){io?.disconnect();if(calm.matches||!('IntersectionObserver'in window)){root.classList.remove('motion');return;}
-  io=new IntersectionObserver(es=>es.forEach(x=>{if(x.isIntersecting){x.target.classList.add('in');io.unobserve(x.target);}}),{rootMargin:'0px 0px -8% 0px'});
-  d.querySelectorAll('.reveal').forEach(el=>{if(el.getBoundingClientRect().top<innerHeight)el.classList.add('in');else io.observe(el);});root.classList.add('motion');}
 const CAPTCHA_FAILED='The captcha could not verify this browser. Please send your enquiry on WhatsApp, or open this page in Chrome or Safari.';
 const captcha=(box,failed)=>{const st=box.closest('form')?.querySelector('[role=status]');if(failed)box.dataset.failed='1';else delete box.dataset.failed;if(st&&(failed||st.textContent===CAPTCHA_FAILED))st.textContent=failed?CAPTCHA_FAILED:'';};
 d.querySelectorAll('.cf-turnstile').forEach((box,i)=>{window['kyFail'+i]=()=>{captcha(box,true);return true;};window['kyOk'+i]=()=>captcha(box,false);box.dataset.errorCallback='kyFail'+i;box.dataset.callback='kyOk'+i;});
 if(d.querySelector('.cf-turnstile')){const s=d.createElement('script');s.src='https://challenges.cloudflare.com/turnstile/v0/api.js';s.async=true;d.head.append(s);}
-window.kySite={init:()=>{analytics();init();fill();motion();pin();queue();}};window.kySite.init();})();
+window.kySite={init:()=>{analytics();init();fill();}};window.kySite.init();})();
