@@ -59,6 +59,21 @@ function help(q){const words=q.toLowerCase().split(/\s+/).filter(Boolean);let sh
  d.querySelectorAll('.help-group').forEach(g=>{let n=0;g.querySelectorAll('details').forEach(x=>{const hit=words.every(w=>x.textContent.toLowerCase().includes(w));x.hidden=!hit;x.open=hit&&words.length>0;if(hit)n++;});g.hidden=!n;shown+=n;});
  const e=d.querySelector('[data-help-empty]');if(e)e.hidden=shown>0;}
 d.addEventListener('input',e=>{if(e.target.matches('[data-help]'))help(e.target.value);});
+/* Countdowns, filters and editorial updates. */
+function countdowns(){const today=new Date(new Date().toLocaleDateString('en-CA'));
+ d.querySelectorAll('[data-countdown]').forEach(el=>{const next=el.dataset.countdown.split('|').map(v=>new Date(v)).find(x=>x>=today);if(!next){el.textContent='All listed dates have passed';return;}
+  const n=Math.round((next-today)/864e5);el.textContent=next.toLocaleDateString('en-IN',{day:'numeric',month:'long',year:'numeric',timeZone:'UTC'})+(n===0?' (today)':' (in '+n+(n===1?' day)':' days)'));});}
+const picked={};
+function applyPicks(){d.querySelectorAll('li[data-dest]').forEach(li=>li.hidden=Object.entries(picked).some(([k,v])=>v&&li.dataset[k]&&li.dataset[k]!==v));}
+d.addEventListener('click',e=>{const b=e.target.closest('[data-pick]');if(!b)return;picked[b.dataset.pick]=b.dataset.value;d.querySelectorAll('[data-pick="'+b.dataset.pick+'"]').forEach(x=>x.setAttribute('aria-pressed',x===b));applyPicks();});
+/* updates.json can be edited in GitHub without rebuilding. Text only, never HTML; links must be https. */
+async function updates(){const box=d.querySelector('[data-updates]');if(!box)return;try{const list=await(await fetch(box.dataset.updates,{cache:'no-cache'})).json();
+ const items=list.filter(u=>u.title&&u.text).map(u=>{const li=d.createElement('li');li.dataset.dest=u.destination||'';const add=(tag,text,cls)=>{const x=d.createElement(tag);x.textContent=text;if(cls)x.className=cls;li.append(x);return x;};
+  add('p',[u.destination,u.category].filter(Boolean).join(' · '),'eyebrow');add('h3',u.title);add('p',u.text);const m=add('p','Updated '+u.date+' ','muted');
+  if(/^https:\/\//.test(u.source||'')){const a=d.createElement('a');a.href=u.source;a.target='_blank';a.rel='noreferrer';a.textContent='Official source';m.append(a);}return li;});
+ if(items.length){box.replaceChildren(...items);applyPicks();}}catch{}}
+/* A Nashik trip goes to the Nashik plans, not the Haridwar list. */
+d.addEventListener('submit',e=>{const f=e.target.closest('[data-search]');if(f&&/Nashik/.test(f.elements.destination.value))f.action='/nashik-kumbh-packages/';else if(f)f.action='/packages/';},true);
 /* Prefill: trip details from the planner or a package link. No personal data is read or written. */
 function fill(){let q;try{q=new URLSearchParams(location.search||'?'+(sessionStorage.getItem('trip')||''));}catch{q=new URLSearchParams(location.search);}
  const alias={arrival:['arrival','checkin','date'],departure:['departure','checkout','return'],adults:['adults','travellers'],checkin:['checkin','arrival'],checkout:['checkout','departure'],date:['date','arrival'],return:['return','departure'],travellers:['travellers','adults'],guests:['guests','adults'],passengers:['passengers','adults'],mode:['mode','travel']};
@@ -77,4 +92,4 @@ const CAPTCHA_FAILED='The captcha could not verify this browser. Please send you
 const captcha=(box,failed)=>{const st=box.closest('form')?.querySelector('[role=status]');if(failed)box.dataset.failed='1';else delete box.dataset.failed;if(st&&(failed||st.textContent===CAPTCHA_FAILED))st.textContent=failed?CAPTCHA_FAILED:'';};
 d.querySelectorAll('.cf-turnstile').forEach((box,i)=>{window['kyFail'+i]=()=>{captcha(box,true);return true;};window['kyOk'+i]=()=>captcha(box,false);box.dataset.errorCallback='kyFail'+i;box.dataset.callback='kyOk'+i;});
 if(d.querySelector('.cf-turnstile')){const s=d.createElement('script');s.src='https://challenges.cloudflare.com/turnstile/v0/api.js';s.async=true;d.head.append(s);}
-window.kySite={init:()=>{analytics();init();fill();const i=d.querySelector('[data-help]'),q=new URLSearchParams(location.search).get('q');if(i&&q){i.value=q;help(q);}}};window.kySite.init();})();
+window.kySite={init:()=>{analytics();init();fill();countdowns();updates();const i=d.querySelector('[data-help]'),q=new URLSearchParams(location.search).get('q');if(i&&q){i.value=q;help(q);}}};window.kySite.init();})();

@@ -1,6 +1,11 @@
 # KumbhYatra
 > Independent private travel planning from Delhi NCR for Haridwar and Rishikesh, including the Haridwar Ardh Kumbh Mela 2027 (Mela notified 1 January to 30 April 2027; bathing dates 14 January to 20 April; Amrit Snan on 6, 8, 15 March and 14 April). Not a government or official Mela website. Licences to sell tours are still being completed and no online payment is taken.
 
+## Nashik
+- [Nashik-Trimbakeshwar Simhastha](https://mahakumbhindia.com/nashik-trimbakeshwar-simhastha/): 31 Oct 2026 to 24 Jul 2028; Amrit Snan 2 Aug, 31 Aug, 11-12 Sep 2027
+- [Kumbh events](https://mahakumbhindia.com/kumbh-events/)
+- [Information centre](https://mahakumbhindia.com/kumbh-live-information/)
+
 ## Pages
 - [Haridwar Kumbh 2027 dates and travel guide](https://mahakumbhindia.com/guide/haridwar-kumbh-2027/)
 - [Haridwar](https://mahakumbhindia.com/destinations/haridwar/)
