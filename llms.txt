@@ -1,5 +1,5 @@
 # KumbhYatra
-> Independent private travel planning from Delhi NCR for Haridwar and Rishikesh, including the Haridwar Ardh Kumbh Mela 2027 (Mela notified 1 January to 30 April 2027; bathing dates 14 January to 20 April; Amrit Snan on 6, 8, 15 March and 14 April). Not a government or official Mela website. Licences to sell tours are still being completed and no online payment is taken.
+> Independent private travel planning, for travellers from anywhere in India and abroad, for Haridwar, Rishikesh and Nashik-Trimbakeshwar, including the Haridwar Ardh Kumbh Mela 2027 (Mela notified 1 January to 30 April 2027; bathing dates 14 January to 20 April; Amrit Snan on 6, 8, 15 March and 14 April). Not a government or official Mela website. Licences to sell tours are still being completed and no online payment is taken.
 
 ## Nashik
 - [Nashik-Trimbakeshwar Simhastha](https://mahakumbhindia.com/nashik-trimbakeshwar-simhastha/): 31 Oct 2026 to 24 Jul 2028; Amrit Snan 2 Aug, 31 Aug, 11-12 Sep 2027
@@ -20,7 +20,7 @@
 - [Family travel guide](https://mahakumbhindia.com/haridwar-kumbh-family-travel-guide/)
 - [Kumbh Mela 2027 common questions (English and Hindi)](https://mahakumbhindia.com/kumbh-mela-2027-common-questions/)
 - [Haridwar Kumbh 2027 for international visitors](https://mahakumbhindia.com/haridwar-kumbh-guide-for-foreigners/)
-- [Haridwar packages from Delhi](https://mahakumbhindia.com/delhi-to-haridwar-packages/)
+- [Haridwar packages from any city](https://mahakumbhindia.com/haridwar-kumbh-packages-from-any-city/)
 - [Kumbh tent booking checks](https://mahakumbhindia.com/haridwar-kumbh-tent-booking/)
 - [Where to stay near Har Ki Pauri](https://mahakumbhindia.com/hotels-near-har-ki-pauri/)
 - [Haridwar and Rishikesh itinerary](https://mahakumbhindia.com/haridwar-rishikesh-itinerary/)
@@ -37,4 +37,4 @@
 - [Rishikesh day trip from Haridwar](https://mahakumbhindia.com/blog/rishikesh-day-trip-from-haridwar/)
 - [Haridwar Kumbh 2027 packing checklist](https://mahakumbhindia.com/blog/haridwar-kumbh-packing-checklist/)
 - [Har Ki Pauri Ganga aarti: a visitor guide](https://mahakumbhindia.com/blog/har-ki-pauri-ganga-aarti-guide/)
-- [Planning a group yatra to Haridwar from Delhi NCR](https://mahakumbhindia.com/blog/group-yatra-to-haridwar-planning/)
+- [Planning a group yatra to Haridwar](https://mahakumbhindia.com/blog/group-yatra-to-haridwar-planning/)
