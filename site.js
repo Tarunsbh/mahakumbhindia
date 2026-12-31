@@ -54,6 +54,11 @@ d.addEventListener('submit',e=>{const form=e.target.closest('form[data-draft]');
 function init(){const q=new URLSearchParams(location.search);const today=new Date().toLocaleDateString('en-CA');
  d.querySelectorAll('input[type=date]').forEach(i=>i.min=today);
  if(!q.has('destination'))return;try{sessionStorage.setItem('trip',q.toString());}catch{}}
+/* Help Centre search: hides answers that do not contain every typed word. */
+function help(q){const words=q.toLowerCase().split(/\s+/).filter(Boolean);let shown=0;
+ d.querySelectorAll('.help-group').forEach(g=>{let n=0;g.querySelectorAll('details').forEach(x=>{const hit=words.every(w=>x.textContent.toLowerCase().includes(w));x.hidden=!hit;x.open=hit&&words.length>0;if(hit)n++;});g.hidden=!n;shown+=n;});
+ const e=d.querySelector('[data-help-empty]');if(e)e.hidden=shown>0;}
+d.addEventListener('input',e=>{if(e.target.matches('[data-help]'))help(e.target.value);});
 /* Prefill: trip details from the planner or a package link. No personal data is read or written. */
 function fill(){let q;try{q=new URLSearchParams(location.search||'?'+(sessionStorage.getItem('trip')||''));}catch{q=new URLSearchParams(location.search);}
  const alias={arrival:['arrival','checkin','date'],departure:['departure','checkout','return'],adults:['adults','travellers'],checkin:['checkin','arrival'],checkout:['checkout','departure'],date:['date','arrival'],return:['return','departure'],travellers:['travellers','adults'],guests:['guests','adults'],passengers:['passengers','adults'],mode:['mode','travel']};
@@ -72,4 +77,4 @@ const CAPTCHA_FAILED='The captcha could not verify this browser. Please send you
 const captcha=(box,failed)=>{const st=box.closest('form')?.querySelector('[role=status]');if(failed)box.dataset.failed='1';else delete box.dataset.failed;if(st&&(failed||st.textContent===CAPTCHA_FAILED))st.textContent=failed?CAPTCHA_FAILED:'';};
 d.querySelectorAll('.cf-turnstile').forEach((box,i)=>{window['kyFail'+i]=()=>{captcha(box,true);return true;};window['kyOk'+i]=()=>captcha(box,false);box.dataset.errorCallback='kyFail'+i;box.dataset.callback='kyOk'+i;});
 if(d.querySelector('.cf-turnstile')){const s=d.createElement('script');s.src='https://challenges.cloudflare.com/turnstile/v0/api.js';s.async=true;d.head.append(s);}
-window.kySite={init:()=>{analytics();init();fill();}};window.kySite.init();})();
+window.kySite={init:()=>{analytics();init();fill();const i=d.querySelector('[data-help]'),q=new URLSearchParams(location.search).get('q');if(i&&q){i.value=q;help(q);}}};window.kySite.init();})();
