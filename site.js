@@ -9,17 +9,17 @@ if(!store('landing')){const q=new URLSearchParams(location.search),tags=['utm_so
  let ref='';try{const h=new URL(d.referrer).host;if(h!==location.host)ref=h;}catch{}
  store('landing',location.pathname);store('ref',ref);store('utm',tags.slice(0,120));}
 const source=()=>[['Page',location.pathname],['Landing page',store('landing')],['Came from',store('ref')||'Direct or not shared'],['Campaign',store('utm')]].filter(x=>x[1]).map(x=>x[0]+': '+x[1]);
-/* Analytics is off until a measurement ID is set and the visitor agrees. */
+/* Analytics runs by default once a measurement ID is set. The privacy page has a switch that turns it off; an earlier "No thanks" stays off. */
 const track=(n,p)=>{if(window.gtag)window.gtag('event',n,p);};
-function analytics(){const id=d.querySelector('[data-ga]')?.dataset.ga;if(!id||window.gtag||d.querySelector('.consent'))return;
- const load=()=>{window.dataLayer=window.dataLayer||[];window.gtag=function(){window.dataLayer.push(arguments);};window.gtag('js',new Date());window.gtag('config',id);
-  const s=d.createElement('script');s.async=true;s.src='https://www.googletagmanager.com/gtag/js?id='+encodeURIComponent(id);d.head.append(s);};
- let c='';try{c=localStorage.getItem('consent')||'';}catch{}
- if(c==='yes')return load();if(c==='no')return;
- const bar=d.createElement('div');bar.className='consent';bar.setAttribute('role','region');bar.setAttribute('aria-label','Analytics consent');
- const p=d.createElement('p');p.textContent='May we use Google Analytics cookies to see which pages help visitors?';bar.append(p);
- [['Allow','yes'],['No thanks','no']].forEach(([t,v])=>{const b=d.createElement('button');b.type='button';b.className='btn'+(v==='no'?' outline':'');b.textContent=t;b.onclick=()=>{try{localStorage.setItem('consent',v);}catch{}bar.remove();if(v==='yes')load();};bar.append(b);});
- d.body.append(bar);}
+function analytics(){const id=d.querySelector('[data-ga]')?.dataset.ga;if(!id)return;
+ let off=false;try{off=localStorage.getItem('consent')==='no';}catch{}
+ const h=[...d.querySelectorAll('h2')].find(x=>x.textContent==='Analytics and cookies');
+ if(h&&!h.parentElement.querySelector('.ga-switch')){const b=d.createElement('button');b.type='button';b.className='btn ga-switch';
+  const label=()=>{b.textContent=off?'Turn analytics on':'Turn analytics off';};label();
+  b.onclick=()=>{off=!off;try{localStorage.setItem('consent',off?'no':'yes');}catch{}window['ga-disable-'+id]=off;label();if(!off)analytics();};h.parentElement.append(b);}
+ if(off||window.gtag)return;
+ window.dataLayer=window.dataLayer||[];window.gtag=function(){window.dataLayer.push(arguments);};window.gtag('js',new Date());window.gtag('config',id);
+ const s=d.createElement('script');s.async=true;s.src='https://www.googletagmanager.com/gtag/js?id='+encodeURIComponent(id);d.head.append(s);}
 /* Only the event name, page and fixed button labels are sent. Never link addresses or typed text: draft links carry the visitor's details. */
 d.addEventListener('click',e=>{const a=e.target.closest('a');if(!a)return;const h=a.getAttribute('href')||'',page=location.pathname;
  if(h.startsWith('https://wa.me/'))track('whatsapp_click',{page});else if(h.startsWith('tel:'))track('call_click',{page});else if(h.startsWith('mailto:'))track('email_click',{page});
