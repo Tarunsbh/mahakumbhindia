@@ -34,7 +34,7 @@ d.addEventListener('submit',async e=>{const form=e.target.closest('form[data-sen
  const lines=[...form.querySelectorAll('[data-label]')].filter(i=>i.value&&(i.type!=='checkbox'||i.checked)&&!(i.closest('.more-fields')&&/^(No preference|Not sure yet)$/.test(i.value))).map(i=>i.dataset.label+': '+i.value);
  data.set('details',[...lines,...source()].join('\n'));
  const wa=form.querySelector('.wa-fallback'),link=wa?.querySelector('a');if(wa)wa.hidden=true;
- const offer=()=>{if(!link?.dataset.wa)return;link.href='https://wa.me/'+link.dataset.wa+'?text='+encodeURIComponent(['KumbhYatra enquiry: '+form.dataset.send,'Name: '+form.elements.name.value,...lines].join('\n'));wa.hidden=false;};
+ const offer=()=>{if(!link?.dataset.wa)return;link.href='https://wa.me/'+link.dataset.wa+'?text='+encodeURIComponent(['Mahakumbh India enquiry: '+form.dataset.send,'Name: '+form.elements.name.value,...lines].join('\n'));wa.hidden=false;};
  if(box&&!token){if(box.dataset.failed){status.textContent=CAPTCHA_FAILED;offer();}else status.textContent='Please complete the captcha, then send again.';return;}
  btn.disabled=true;status.textContent='Sending…';
  try{const r=await(await fetch(form.dataset.url,{method:'POST',body:data})).json();if(!r.ok)throw new Error(r.error);
@@ -42,7 +42,7 @@ d.addEventListener('submit',async e=>{const form=e.target.closest('form[data-sen
  catch(x){offer();track('enquiry_error',{form:form.dataset.send});status.textContent=x.message&&x.name==='Error'?x.message:'Could not confirm that it was sent. Please check your email before trying again.';}
  btn.disabled=false;if(box)window.turnstile?.reset(box);});
 d.addEventListener('submit',e=>{const form=e.target.closest('form[data-draft]');if(!form)return;e.preventDefault();
- const lines=['KumbhYatra enquiry: '+form.dataset.draft];form.querySelectorAll('[data-label]').forEach(i=>{if(i.value)lines.push(i.dataset.label+': '+i.value);});lines.push('(Enquiry only, not a booking)');
+ const lines=['Mahakumbh India enquiry: '+form.dataset.draft];form.querySelectorAll('[data-label]').forEach(i=>{if(i.value)lines.push(i.dataset.label+': '+i.value);});lines.push('(Enquiry only, not a booking)');
  const text=lines.join('\n'),box=form.querySelector('.summary'),row=box.querySelector('.row'),status=box.querySelector('[role=status]');
  box.querySelector('pre').textContent=text;row.textContent='';status.textContent='';
  const add=(label,href)=>{const a=d.createElement(href?'a':'button');a.className='btn';a.textContent=label;if(href){a.href=href;a.target='_blank';a.rel='noreferrer';}else a.type='button';row.append(a);return a;};
