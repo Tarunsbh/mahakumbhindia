@@ -28,10 +28,12 @@ d.addEventListener('focusin',e=>{const f=e.target.closest('form[data-send]');if(
 d.addEventListener('submit',async e=>{const form=e.target.closest('form[data-send]');if(!form)return;e.preventDefault();
  const btn=form.querySelector('button.btn'),status=form.querySelector('[role=status]');if(btn.disabled)return;
  const from=form.elements.arrival,to=form.elements.departure;if(from?.value&&to?.value&&to.value<from.value){status.textContent='Departure date cannot be before arrival date.';to.focus();return;}
+ const hotel=window.kyStay?.formStay(form);if(hotel&&!hotel.ok){status.textContent=hotel.error||hotel.wait;(form.elements.arrival.value?form.elements.departure:form.elements.arrival).focus();return;}
  const data=new URLSearchParams();['name','phone','email','consent'].forEach(n=>{const i=form.elements[n];data.set(n,i.type==='checkbox'?(i.checked?'on':''):i.value);});
  const box=form.querySelector('.cf-turnstile'),token=form.elements['cf-turnstile-response']?.value||'';
  data.set('captcha',token);data.set('website',form.elements.ky_hp.checked?'1':'');data.set('form',form.dataset.send);
  const lines=[...form.querySelectorAll('[data-label]')].filter(i=>i.value&&(i.type!=='checkbox'||i.checked)&&!(i.closest('.more-fields')&&/^(No preference|Not sure yet)$/.test(i.value))).map(i=>i.dataset.label+': '+i.value);
+ if(hotel)lines.splice(0,lines.length,...hotel.lines,...lines.filter(l=>!/^(Destination|Arrival date|Departure date|Adults|Children|Package preference|Accommodation preference):/.test(l)));
  data.set('details',[...lines,...source()].join('\n'));
  const wa=form.querySelector('.wa-fallback'),link=wa?.querySelector('a');if(wa)wa.hidden=true;
  const offer=()=>{if(!link?.dataset.wa)return;link.href='https://wa.me/'+link.dataset.wa+'?text='+encodeURIComponent(['Mahakumbh India enquiry: '+form.dataset.send,'Name: '+form.elements.name.value,...lines].join('\n'));wa.hidden=false;};
@@ -94,23 +96,56 @@ d.querySelectorAll('.cf-turnstile').forEach((box,i)=>{window['kyFail'+i]=()=>{ca
 if(d.querySelector('.cf-turnstile')){const s=d.createElement('script');s.src='https://challenges.cloudflare.com/turnstile/v0/api.js';s.async=true;d.head.append(s);}
 window.kySite={init:()=>{analytics();init();fill();countdowns();updates();const i=d.querySelector('[data-help]'),q=new URLSearchParams(location.search).get('q');if(i&&q){i.value=q;help(q);}}};window.kySite.init();})();
 
-/* Hotel price calculator. Selling rates come from the form's data attribute; no extra occupancy charge is added. */
+/* Hotel stay rules and price. Used by the hotel calculators and by the enquiry form when a hotel is chosen.
+   Selling rates and rules arrive in data attributes built from one config. Guest dates are never changed. */
 (()=>{const d=document,inr=n=>'₹'+n.toLocaleString('en-IN'),day=864e5;
-const run=(f,changed)=>{const q=n=>f.querySelector('[name="'+n+'"]'),num=(n,lo)=>Math.max(lo,Math.floor(Number(q(n).value)||0));
- const table=JSON.parse(f.dataset.rates),min=+f.dataset.min,per=+f.dataset.perRoom;const h=table.find(x=>x.slug===q('hotel').value)||table[0];
- const plans=Object.keys(h.plans),sel=q('plan');if([...sel.options].map(o=>o.value).join()!==plans.join()){const old=sel.value;sel.replaceChildren(...plans.map(p=>new Option(p,p)));sel.value=plans.includes(old)?old:plans[0];}
- const ci=q('checkin'),co=q('checkout'),nights=q('nights');
- if(ci.value){co.min=new Date(Date.parse(ci.value)+day).toISOString().slice(0,10);
-  if(changed==='nights'||!co.value||co.value<=ci.value)co.value=new Date(Date.parse(ci.value)+Math.max(1,num('nights',1))*day).toISOString().slice(0,10);
-  else nights.value=Math.round((Date.parse(co.value)-Date.parse(ci.value))/day);}
- const n=num('nights',1),rooms=num('rooms',1),adults=num('adults',1),kids=num('children',0),beds=num('beds',0),rate=h.plans[sel.value],total=rate*n*rooms;
- const custom=[];if(n<min)custom.push('Minimum stay is '+min+' nights.');if(adults>rooms*per)custom.push('More than '+per+' adults per room: add a room or ask for a quotation.');if(kids||beds)custom.push('Child and extra-bed charges are quoted separately.');
- f.querySelector('[data-line]').textContent=inr(rate)+' × '+n+(n===1?' night':' nights')+' × '+rooms+(rooms===1?' room':' rooms');
- const ok=n>=min&&adults<=rooms*per;
- f.querySelector('[data-total]').textContent=ok?inr(total):'Custom quotation';
- f.querySelector('[data-note]').textContent=custom.concat('Taxes are confirmed in your written quotation.').join(' ');
- const msg=['Namaste, I would like to enquire about a hotel package.','Hotel: '+h.name,'Check-in: '+(ci.value||'to be decided'),'Check-out: '+(co.value||'to be decided'),'Nights: '+n,'Rooms: '+rooms,'Adults: '+adults,'Meal plan: '+sel.value,'Total price: '+(ok?inr(total)+' (taxes to be confirmed)':'please quote')];
- if(kids)msg.push('Children: '+kids);if(beds)msg.push('Extra beds: '+beds);
- f.querySelector('[data-send-wa]').href='https://wa.me/'+f.dataset.wa+'?text='+encodeURIComponent(msg.join('\n'));};
-for(const ev of ['input','change'])d.addEventListener(ev,e=>{const f=e.target.closest('form[data-calc]');if(f&&!(ev==='input'&&e.target.type==='number'&&e.target.value===''))run(f,e.target.name);});
-const init=()=>d.querySelectorAll('form[data-calc]').forEach(f=>run(f));init();})();
+const add=(date,n)=>new Date(Date.parse(date)+n*day).toISOString().slice(0,10);
+const today=()=>new Date().toLocaleDateString('en-CA');
+function stay(h,plan,ci,co){const r=h.rules[plan],min=r.minNights,need='Minimum '+min+' nights stay required for this hotel.';
+ if(!ci||!co)return {min,error:'',wait:'Choose your check-in and check-out dates. '+need};
+ const n=Math.round((Date.parse(co)-Date.parse(ci))/day),no=e=>({min,n,error:e});
+ if(ci<today())return no('Check-in date cannot be in the past.');
+ if(!(n>0))return no('Check-out must be after check-in. '+need);
+ if(n<min)return no(need);
+ if(r.maxNights&&n>r.maxNights)return no('Maximum stay is '+r.maxNights+' nights.');
+ const dow=x=>new Date(x+'T00:00:00Z').getUTCDay();
+ if(r.checkinDays&&!r.checkinDays.includes(dow(ci)))return no('Check-in is not available on that day of the week.');
+ if(r.checkoutDays&&!r.checkoutDays.includes(dow(co)))return no('Check-out is not available on that day of the week.');
+ if(r.advanceDays&&ci<add(today(),r.advanceDays))return no('Please book at least '+r.advanceDays+' days before arrival.');
+ if((r.blackoutDates||[]).some(([a,b])=>ci<=b&&add(co,-1)>=a))return no('Those dates are not open at this rate.');
+ return {min,n,error:''};}
+function quote(h,plan,ci,co,rooms,adults,children,per){const s=stay(h,plan,ci,co);s.rate=h.plans[plan];
+ if(!s.error&&!s.wait){if(!Number.isInteger(rooms)||rooms<1)s.error='Enter at least 1 room.';else if(!Number.isInteger(adults)||adults<1)s.error='Enter at least 1 adult.';else if(!Number.isInteger(children)||children<0)s.error='Check the number of children.';}
+ s.ok=!s.error&&!s.wait;s.over=s.ok&&adults>rooms*per;s.total=s.ok&&!s.over?s.rate*s.n*rooms:null;
+ s.lines=s.ok?['Hotel: '+h.name,'Check-in: '+ci,'Check-out: '+co,'Number of nights: '+s.n,'Rooms: '+rooms+' (double occupancy)','Adults: '+adults,'Children: '+children,'Meal plan: '+(plan==='CPAI'?'CP / CPAI':'MAP / MAPAI'),
+  'Rate per room per night: '+inr(s.rate),'Total estimated price: '+(s.total===null?'please quote (more than '+per+' adults per room)':inr(s.total)+' (subject to hotel confirmation and taxes)'),'Minimum stay requirement: '+s.min+' nights (met)']:[];
+ return s;}
+const setMin=(ci,co,min)=>{ci.min=today();co.min=ci.value?add(ci.value,min):add(today(),min);};
+const plansFor=(sel,h)=>{const plans=Object.keys(h.plans),old=sel.value;if([...sel.options].map(o=>o.value).join()!==plans.join())sel.replaceChildren(...plans.map(p=>new Option(p==='CPAI'?'CP / CPAI':'MAP / MAPAI',p)));sel.value=plans.includes(old)?old:plans[0];};
+const num=v=>v===''?NaN:Number(v);
+function calc(f){const q=n=>f.elements[n],table=JSON.parse(f.dataset.rates),h=table.find(x=>x.slug===q('hotel').value),sel=q('plan');plansFor(sel,h);
+ const ci=q('checkin'),co=q('checkout'),rooms=num(q('rooms').value),s=quote(h,sel.value,ci.value,co.value,rooms,num(q('adults').value),num(q('children').value||'0'),+f.dataset.perRoom);
+ setMin(ci,co,s.min);
+ const out=k=>f.querySelector('['+k+']'),err=out('data-error');
+ out('data-line').textContent=s.ok?inr(s.rate)+' × '+s.n+' nights × '+rooms+(rooms===1?' room':' rooms'):inr(s.rate)+' per room per night · minimum '+s.min+' nights';
+ out('data-total').textContent=s.ok?(s.total===null?'Custom quotation':inr(s.total)):s.error?'Not available':inr(s.rate*s.min);
+ out('data-note').textContent=s.ok?(s.over?'More than '+f.dataset.perRoom+' adults per room: add a room or we quote it. ':'')+'Double occupancy. Subject to hotel confirmation; taxes are confirmed in your quotation.':s.error?'':s.wait;
+ err.textContent=s.error;err.hidden=!s.error;co.setAttribute('aria-invalid',s.error?'true':'false');
+ const wa=out('data-send-wa'),mail=out('data-send-email');
+ for(const a of [wa,mail]){if(s.ok){a.removeAttribute('aria-disabled');}else{a.setAttribute('aria-disabled','true');a.removeAttribute('href');a.setAttribute('tabindex','0');}}
+ if(s.ok){wa.href='https://wa.me/'+f.dataset.wa+'?text='+encodeURIComponent(['Namaste, I would like to enquire about a hotel stay.',...s.lines].join('\n'));
+  mail.href='/plan/?'+new URLSearchParams({hotel:h.slug,plan:sel.value,arrival:ci.value,departure:co.value,rooms,adults:q('adults').value,children:q('children').value||'0'});}}
+/* Enquiry form: returns the price lines, or an error that blocks sending. */
+function formStay(f){const pick=f.elements.hotel;if(!pick?.dataset.rates)return null;
+ const a=f.elements.arrival,z=f.elements.departure,info=f.querySelector('[data-hotel-info]'),h=JSON.parse(pick.dataset.rates).find(x=>x.slug===pick.value);
+ f.querySelectorAll('[data-hotel-only]').forEach(x=>x.hidden=!h);if(!h){info.hidden=true;z.removeAttribute('min');z.setCustomValidity('');return null;}
+ plansFor(f.elements.plan,h);const s=quote(h,f.elements.plan.value,a.value,z.value,num(f.elements.rooms.value),num(f.elements.adults.value),num(f.elements.children.value||'0'),+pick.dataset.perRoom);
+ setMin(a,z,s.min);z.setCustomValidity(s.error);info.hidden=false;info.classList.toggle('ok',s.ok);
+ info.textContent=s.ok?inr(s.rate)+' per room per night × '+s.n+' nights. Total estimate: '+(s.total===null?'we will quote it':inr(s.total))+'. Subject to hotel confirmation.':s.error||s.wait;
+ return s;}
+window.kyStay={formStay};
+for(const ev of ['input','change'])d.addEventListener(ev,e=>{const f=e.target.closest('form');if(!f)return;if(f.matches('[data-calc]'))calc(f);else if(f.dataset.send)formStay(f);});
+d.addEventListener('click',e=>{const a=e.target.closest('form[data-calc] a[aria-disabled]');if(!a)return;e.preventDefault();const f=a.closest('form'),err=f.querySelector('[data-error]');
+ if(err.hidden){err.textContent=f.querySelector('[data-note]').textContent;err.hidden=false;}(f.elements.checkin.value?f.elements.checkout:f.elements.checkin).focus();});
+d.addEventListener('submit',e=>{if(e.target.matches('form[data-calc]'))e.preventDefault();});
+d.querySelectorAll('form[data-calc]').forEach(calc);d.querySelectorAll('form[data-send]').forEach(formStay);})();
