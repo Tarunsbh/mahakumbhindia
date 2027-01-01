@@ -40,7 +40,7 @@ d.addEventListener('submit',async e=>{const form=e.target.closest('form[data-sen
  if(box&&!token){if(box.dataset.failed){status.textContent=CAPTCHA_FAILED;offer();}else status.textContent='Please complete the captcha, then send again.';return;}
  btn.disabled=true;status.textContent='Sending…';
  try{const r=await(await fetch(form.dataset.url,{method:'POST',body:data})).json();if(!r.ok)throw new Error(r.error);
-  if(!r.ref)offer();else{form.reset();track('generate_lead',{form:form.dataset.send});}status.textContent=r.ref?'Enquiry sent. Reference: '+r.ref+'. Check your email, including spam.':'Your enquiry was not sent. Please reload the page and try again.';}
+  if(!r.ref)offer();else{form.reset();track('generate_lead',{form:form.dataset.send});}status.textContent=r.ref?(form.dataset.send==='Partner registration'?'Registration':'Enquiry')+' sent. Reference: '+r.ref+'. Check your email, including spam.':'Your enquiry was not sent. Please reload the page and try again.';}
  catch(x){offer();track('enquiry_error',{form:form.dataset.send});status.textContent=x.message&&x.name==='Error'?x.message:'Could not confirm that it was sent. Please check your email before trying again.';}
  btn.disabled=false;if(box)window.turnstile?.reset(box);});
 d.addEventListener('submit',e=>{const form=e.target.closest('form[data-draft]');if(!form)return;e.preventDefault();
