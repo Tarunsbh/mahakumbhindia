@@ -117,11 +117,11 @@ function stay(h,plan,ci,co){const r=h.rules[plan],min=r.minNights,need='Minimum 
 function quote(h,plan,ci,co,rooms,adults,children,per){const s=stay(h,plan,ci,co);s.rate=h.plans[plan];
  if(!s.error&&!s.wait){if(!Number.isInteger(rooms)||rooms<1)s.error='Enter at least 1 room.';else if(!Number.isInteger(adults)||adults<1)s.error='Enter at least 1 adult.';else if(!Number.isInteger(children)||children<0)s.error='Check the number of children.';}
  s.ok=!s.error&&!s.wait;s.over=s.ok&&adults>rooms*per;s.total=s.ok&&!s.over?s.rate*s.n*rooms:null;
- s.lines=s.ok?['Hotel: '+h.name,'Check-in: '+ci,'Check-out: '+co,'Number of nights: '+s.n,'Rooms: '+rooms+' (double occupancy)','Adults: '+adults,'Children: '+children,'Meal plan: '+(plan==='CPAI'?'CP / CPAI (with breakfast)':'MAP / MAPAI (breakfast and dinner)'),
+ s.lines=s.ok?['Hotel: '+h.name,'Check-in: '+ci,'Check-out: '+co,'Number of nights: '+s.n,'Rooms: '+rooms+' (double occupancy)','Adults: '+adults,'Children: '+children,'Meal plan: '+(plan==='CPAI'?'Free Breakfast':'Free Breakfast and Free Dinner'),
   'Rate per room per night: '+inr(s.rate),'Total estimated price: '+(s.total===null?'please quote (more than '+per+' adults per room)':inr(s.total)+' (subject to hotel confirmation and taxes)'),'Minimum stay requirement: '+s.min+' nights (met)']:[];
  return s;}
 const setMin=(ci,co,min)=>{ci.min=today();co.min=ci.value?add(ci.value,min):add(today(),min);};
-const plansFor=(sel,h)=>{const plans=Object.keys(h.plans),old=sel.value;if([...sel.options].map(o=>o.value).join()!==plans.join())sel.replaceChildren(...plans.map(p=>new Option(p==='CPAI'?'CP / CPAI (with breakfast)':'MAP / MAPAI (breakfast and dinner)',p)));sel.value=plans.includes(old)?old:plans[0];};
+const plansFor=(sel,h)=>{const plans=Object.keys(h.plans),old=sel.value;if([...sel.options].map(o=>o.value).join()!==plans.join())sel.replaceChildren(...plans.map(p=>new Option(p==='CPAI'?'Free Breakfast':'Free Breakfast and Free Dinner',p)));sel.value=plans.includes(old)?old:plans[0];};
 const num=v=>v===''?NaN:Number(v);
 function calc(f){const q=n=>f.elements[n],table=JSON.parse(f.dataset.rates),h=table.find(x=>x.slug===q('hotel').value),sel=q('plan');plansFor(sel,h);
  const ci=q('checkin'),co=q('checkout'),rooms=num(q('rooms').value),s=quote(h,sel.value,ci.value,co.value,rooms,num(q('adults').value),num(q('children').value||'0'),+f.dataset.perRoom);
