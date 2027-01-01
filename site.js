@@ -87,7 +87,11 @@ function fill(){let q;try{q=new URLSearchParams(location.search||'?'+(sessionSto
  b.querySelector('a').href='/plan/?'+q;b.hidden=false;
  if(nights>0)d.querySelectorAll('.pack[data-nights]').forEach(c=>{if(Number(c.dataset.nights)===nights){c.style.order='-1';c.classList.add('match');}});}
 const artBase=new URL('art/',document.currentScript.src).href;
-const fail=i=>{if(!i.hasAttribute('data-fallback'))return i.classList.add('failed');i.removeAttribute('data-fallback');i.removeAttribute('srcset');i.alt='';i.src=artBase+'backdrop.svg';};
+const fail=i=>{if(!i.hasAttribute('data-fallback'))return i.classList.add('failed');
+ // One retry first: a busy image server often succeeds the second time.
+ if(!i.dataset.tried){i.dataset.tried='1';const {src}=i,set=i.getAttribute('srcset');setTimeout(()=>{if(set)i.setAttribute('srcset',set);i.src=src;},1500);return;}
+ i.removeAttribute('data-fallback');i.removeAttribute('srcset');
+ if(i.dataset.backup){i.alt=i.dataset.backupAlt;i.src=new URL(i.dataset.backup.slice(1),new URL('../',artBase)).href;}else{i.alt='';i.src=artBase+'backdrop.svg';}};
 d.addEventListener('error',e=>{if(e.target.classList?.contains('pic'))fail(e.target);},true);
 d.querySelectorAll('img.pic').forEach(i=>{if(i.complete&&!i.naturalWidth)fail(i);});
 const CAPTCHA_FAILED='The captcha could not verify this browser. Please send your enquiry on WhatsApp, or open this page in Chrome or Safari.';
